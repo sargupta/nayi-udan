@@ -1,0 +1,5 @@
+{
+  "name": "Copy of Student Support Dashboard",
+  "description": "A multi-page dashboard for student support staff (Pramukhs) to view and manage student data based on their organizational hierarchy. The dashboard provides analytics on student distribution, course enrollment, and detailed student profiles.",
+  "requestFramePermissions": []
+}
