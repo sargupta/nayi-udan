@@ -4,7 +4,19 @@ import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const Header: React.FC = () => {
-    const { currentUser, availableUsers, setCurrentUser } = useAuth();
+    const { currentUser, availableUsers, setCurrentUser, loading } = useAuth();
+
+    if (loading || !currentUser) {
+        return (
+            <header className="bg-white shadow-sm p-4 flex justify-between items-center">
+                <div className="flex items-center space-x-2">
+                    <span className="material-symbols-outlined text-[#FF9933] text-3xl">school</span>
+                    <h1 className="text-xl font-bold text-[#FF9933]">Nayi Udaan</h1>
+                </div>
+                <p className="text-sm text-gray-400">Loading...</p>
+            </header>
+        );
+    }
 
     const handleUserChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
         const selectedUser = availableUsers.find(u => u.id === event.target.value);

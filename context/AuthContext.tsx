@@ -1,41 +1,47 @@
 
-import React, { createContext, useState, useMemo, useContext } from 'react';
+import React, { createContext, useState, useMemo, useContext, useEffect } from 'react';
+import { collection, getDocs } from 'firebase/firestore';
+import { db } from '../lib/firebase';
 import { User, UserRole } from '../types';
 
-// Adapting users to match the "InCharge" fields in the provided data
-const users: User[] = [
-    // National Level (Sees everything)
-    { id: 'nat-1', name: 'Sanjay Sharma', role: UserRole.NATIONAL },
-    
-    // InCharges mapped as local coordinators (Prakhand/Prant level)
-    // We map them to specific roles so we can test filtering by Name matching InCharge
-    { id: 'ic-1', name: 'Mala ji', role: UserRole.PRAKHAND, prakhand: 'Bangalore South', prant: 'Karnataka', vibhaag: 'Bangalore' },
-    { id: 'ic-2', name: 'Hamsa ji', role: UserRole.PRAKHAND, prakhand: 'Vijayawada', prant: 'Andhra Pradesh', vibhaag: 'Andhra' },
-    { id: 'ic-3', name: 'Shilpa ji', role: UserRole.PRAKHAND, prakhand: 'Bangalore Central', prant: 'Karnataka', vibhaag: 'Bangalore' },
-    { id: 'ic-4', name: 'Bhakthi ji', role: UserRole.PRAKHAND, prakhand: 'Gulbarga', prant: 'Karnataka', vibhaag: 'North Karnataka' },
-    { id: 'ic-5', name: 'Srilakshmi ji', role: UserRole.PRAKHAND, prakhand: 'Bangalore North', prant: 'Karnataka', vibhaag: 'Bangalore' },
-    { id: 'ic-6', name: 'Ravi ji', role: UserRole.PRAKHAND, prakhand: 'Rajajinagar', prant: 'Karnataka', vibhaag: 'Bangalore' },
-    { id: 'ic-7', name: 'Yogesh Singla', role: UserRole.PRAKHAND, prakhand: 'Sahakara Nagar', prant: 'Karnataka', vibhaag: 'Bangalore' },
-    { id: 'ic-8', name: 'Rajeev Raghunath', role: UserRole.PRAKHAND, prakhand: 'Jayanagar', prant: 'Karnataka', vibhaag: 'Bangalore' },
-    { id: 'ic-9', name: 'Shivanna ji', role: UserRole.PRAKHAND, prakhand: 'Yelahanka', prant: 'Karnataka', vibhaag: 'Bangalore' },
-];
-
 interface AuthContextType {
-    currentUser: User;
+    currentUser: User | null;
     availableUsers: User[];
     setCurrentUser: (user: User) => void;
+    loading: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const [currentUser, setCurrentUser] = useState<User>(users[0]); // Default to National Pramukh
+    const [currentUser, setCurrentUser] = useState<User | null>(null);
+    const [availableUsers, setAvailableUsers] = useState<User[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchUsers = async () => {
+            try {
+                const snapshot = await getDocs(collection(db, 'users'));
+                const users: User[] = snapshot.docs.map(doc => doc.data() as User);
+                setAvailableUsers(users);
+                // Default to first national-level user
+                const national = users.find(u => u.role === UserRole.NATIONAL);
+                setCurrentUser(national || users[0] || null);
+            } catch (error) {
+                console.error('Error fetching users:', error);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchUsers();
+    }, []);
 
     const value = useMemo(() => ({
         currentUser,
-        availableUsers: users,
-        setCurrentUser
-    }), [currentUser]);
+        availableUsers,
+        setCurrentUser,
+        loading,
+    }), [currentUser, availableUsers, loading]);
 
     return (
         <AuthContext.Provider value={value}>

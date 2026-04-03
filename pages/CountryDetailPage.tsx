@@ -15,38 +15,36 @@ const CountryDetailPage: React.FC = () => {
     const [universityFilter, setUniversityFilter] = useState<string | null>(null);
 
     const studentsInCountry = useMemo(() => {
-        return allFilteredStudents.filter(s => s.DestinationCountry === countryName);
+        return allFilteredStudents.filter(s => s.destination.country === countryName);
     }, [allFilteredStudents, countryName]);
 
     const displayedStudents = useMemo(() => {
         let students = studentsInCountry;
 
         if (universityFilter) {
-            students = students.filter(student => student.DestinationUniversity === universityFilter);
+            students = students.filter(student => student.destination.university === universityFilter);
         }
 
-        if (!searchTerm) {
-            return students;
-        }
-        
+        if (!searchTerm) return students;
+
         const lowerCaseSearchTerm = searchTerm.toLowerCase();
         return students.filter(student =>
-            student.FullName.toLowerCase().includes(lowerCaseSearchTerm) ||
-            student.DestinationUniversity.toLowerCase().includes(lowerCaseSearchTerm) ||
-            student.CourseEnrolled.toLowerCase().includes(lowerCaseSearchTerm) ||
-            student.HomeCity.toLowerCase().includes(lowerCaseSearchTerm)
+            student.fullName.toLowerCase().includes(lowerCaseSearchTerm) ||
+            student.destination.university.toLowerCase().includes(lowerCaseSearchTerm) ||
+            student.destination.course.toLowerCase().includes(lowerCaseSearchTerm) ||
+            student.destination.city.toLowerCase().includes(lowerCaseSearchTerm) ||
+            student.homeCity.toLowerCase().includes(lowerCaseSearchTerm)
         );
     }, [studentsInCountry, searchTerm, universityFilter]);
 
-
     const kpiData = useMemo(() => {
-        const universities = new Set(studentsInCountry.map(s => s.DestinationUniversity));
+        const universities = new Set(studentsInCountry.map(s => s.destination.university));
         const states = studentsInCountry.reduce<Record<string, number>>((acc, s) => {
-            acc[s.DestinationState] = (acc[s.DestinationState] || 0) + 1;
+            acc[s.destination.state] = (acc[s.destination.state] || 0) + 1;
             return acc;
         }, {});
-        
-        const mostPopularState = Object.entries(states).sort((a,b) => (b[1] as number) - (a[1] as number))[0]?.[0] || 'N/A';
+
+        const mostPopularState = Object.entries(states).sort((a, b) => (b[1] as number) - (a[1] as number))[0]?.[0] || 'N/A';
 
         return {
             totalStudents: studentsInCountry.length,
@@ -57,32 +55,29 @@ const CountryDetailPage: React.FC = () => {
 
     const universityData = useMemo(() => {
         const counts = studentsInCountry.reduce<Record<string, number>>((acc, student) => {
-            acc[student.DestinationUniversity] = (acc[student.DestinationUniversity] || 0) + 1;
+            acc[student.destination.university] = (acc[student.destination.university] || 0) + 1;
             return acc;
         }, {});
-        return Object.entries(counts).map(([name, value]) => ({ name, students: value as number })).sort((a,b) => b.students - a.students);
+        return Object.entries(counts).map(([name, value]) => ({ name, students: value as number })).sort((a, b) => b.students - a.students);
     }, [studentsInCountry]);
 
     const courseData = useMemo(() => {
         const counts = studentsInCountry.reduce<Record<string, number>>((acc, student) => {
-            acc[student.CourseEnrolled] = (acc[student.CourseEnrolled] || 0) + 1;
+            acc[student.destination.course] = (acc[student.destination.course] || 0) + 1;
             return acc;
         }, {});
-        
-        const sortedCourses = Object.entries(counts).map(([name, value]) => ({ name, value: value as number })).sort((a,b) => b.value - a.value);
 
-        if (sortedCourses.length <= 5) {
-            return sortedCourses;
-        }
+        const sortedCourses = Object.entries(counts).map(([name, value]) => ({ name, value: value as number })).sort((a, b) => b.value - a.value);
+
+        if (sortedCourses.length <= 5) return sortedCourses;
 
         const top4 = sortedCourses.slice(0, 4);
         const othersValue = sortedCourses.slice(4).reduce((acc, course) => acc + course.value, 0);
         return [...top4, { name: 'Others', value: othersValue }];
-
     }, [studentsInCountry]);
-    
+
     const handleUniversityClick = (data: any) => {
-        if(data && data.name) {
+        if (data && data.name) {
             setUniversityFilter(data.name);
         }
     };
@@ -101,20 +96,20 @@ const CountryDetailPage: React.FC = () => {
                 <h2 className="text-3xl font-bold text-gray-800">{countryName}</h2>
                 <div className="flex space-x-2">
                     <button className="flex items-center space-x-1 px-4 py-2 text-sm bg-white border border-gray-300 rounded-full hover:bg-gray-100">
-                       <span className="material-symbols-outlined text-base">campaign</span>
-                       <span>Send Notification</span>
+                        <span className="material-symbols-outlined text-base">campaign</span>
+                        <span>Send Notification</span>
                     </button>
                     <button className="flex items-center space-x-1 px-4 py-2 text-sm bg-[#1A73E8] text-white rounded-full hover:bg-[#155ab6]">
-                       <span className="material-symbols-outlined text-base">add</span>
-                       <span>Create Event</span>
+                        <span className="material-symbols-outlined text-base">add</span>
+                        <span>Create Event</span>
                     </button>
                 </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                 <KpiCard icon="groups" value={kpiData.totalStudents} label={`Students in ${countryName}`} color="#1A73E8" />
-                 <KpiCard icon="school" value={kpiData.universities} label="Universities" color="#00897B" />
-                 <KpiCard icon="location_city" value={kpiData.mostPopularState} label="Most Popular State" color="#FB8C00" />
+                <KpiCard icon="groups" value={kpiData.totalStudents} label={`Students in ${countryName}`} color="#1A73E8" />
+                <KpiCard icon="school" value={kpiData.universities} label="Universities" color="#00897B" />
+                <KpiCard icon="location_city" value={kpiData.mostPopularState} label="Most Popular State" color="#FB8C00" />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -125,7 +120,7 @@ const CountryDetailPage: React.FC = () => {
                             <YAxis dataKey="name" type="category" width={220} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
                             <Tooltip cursor={{ fill: '#f1f1f1' }} />
                             <Bar dataKey="students" fill="#8E24AA" barSize={20} radius={[0, 10, 10, 0]} onClick={handleUniversityClick}>
-                               {universityData.map((entry, index) => (
+                                {universityData.map((_, index) => (
                                     <Cell key={`cell-${index}`} cursor="pointer" fill="#8E24AA" />
                                 ))}
                             </Bar>
@@ -136,19 +131,19 @@ const CountryDetailPage: React.FC = () => {
                     <ResponsiveContainer width="100%" height="100%">
                         <PieChart>
                             <Pie data={courseData} dataKey="value" nameKey="name" cx="40%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5}>
-                                {courseData.map((entry, index) => (
+                                {courseData.map((_, index) => (
                                     <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                                 ))}
                             </Pie>
                             <Tooltip />
-                            <Legend layout="vertical" verticalAlign="middle" align="right" iconSize={10} wrapperStyle={{fontSize: '12px', paddingLeft: '10px'}}/>
+                            <Legend layout="vertical" verticalAlign="middle" align="right" iconSize={10} wrapperStyle={{ fontSize: '12px', paddingLeft: '10px' }} />
                         </PieChart>
                     </ResponsiveContainer>
                 </ChartCard>
             </div>
-            
+
             {universityFilter && (
-                 <div className="flex items-center justify-start gap-2 -mb-4">
+                <div className="flex items-center justify-start gap-2 -mb-4">
                     <span className="text-sm font-medium">Filtered by:</span>
                     <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-purple-100 text-purple-800">
                         {universityFilter}
@@ -156,7 +151,7 @@ const CountryDetailPage: React.FC = () => {
                             <span className="material-symbols-outlined text-sm">close</span>
                         </button>
                     </span>
-                 </div>
+                </div>
             )}
 
             <StudentTable students={displayedStudents} title={`Students in ${countryName}`} searchTerm={searchTerm} onSearchChange={setSearchTerm} />
