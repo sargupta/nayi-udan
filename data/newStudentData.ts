@@ -1,7 +1,6 @@
 
-import { Student } from '../types';
-
-export const students: Student[] = [
+// Raw student data in legacy format — used by seedFirestore.mjs for migration
+export const students: any[] = [
     {
         StudentID: "STU-100",
         InCharge: "Mala ji",

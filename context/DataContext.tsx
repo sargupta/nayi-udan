@@ -1,74 +1,121 @@
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
-import { students as initialStudents } from '../data/newStudentData';
-import { Student, CommunicationItem } from '../types';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { collection, getDocs, query, where, addDoc } from 'firebase/firestore';
+import { db } from '../lib/firebase';
+import { Student, CommunicationItem, User, UserRole } from '../types';
+import { useAuth } from './AuthContext';
 
 interface DataContextType {
     students: Student[];
     communications: CommunicationItem[];
-    addStudent: (student: Student) => void;
-    addCommunication: (comm: CommunicationItem) => void;
+    addStudent: (student: Omit<Student, 'id'>) => Promise<void>;
+    loading: boolean;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
-const initialCommunications: CommunicationItem[] = [
-    {
-        id: 1,
-        title: "Pre-departure orientation",
-        date: "Aug 15",
-        desc: "Mandatory session for all USA-bound students. Check email for Zoom link.",
-        type: "EVENT",
-        icon: "event",
-        iconBg: "bg-purple-100 text-purple-600",
-        tagStyle: "text-purple-600 bg-purple-50 border-purple-100"
-    },
-    {
-        id: 2,
-        title: "Visa Guidance Uploaded",
-        date: "Yesterday",
-        desc: "New document available in the resources section covering F1 visa interview questions.",
-        type: "ANNOUNCEMENT",
-        icon: "campaign",
-        iconBg: "bg-blue-100 text-blue-600",
-        tagStyle: "text-blue-600 bg-blue-50 border-blue-100"
-    },
-    {
-        id: 3,
-        title: "Welcome Session 2025",
-        date: "TBD",
-        desc: "Join us for a virtual meet and greet with alumni and seniors.",
-        type: "ACTIVITY",
-        icon: "celebration",
-        iconBg: "bg-green-100 text-green-600",
-        tagStyle: "text-green-600 bg-green-50 border-green-100"
-    },
-    {
-        id: 4,
-        title: "Tuition Fee Deadline",
-        date: "Aug 20",
-        desc: "Reminder to clear pending dues for the Fall 2025 semester.",
-        type: "URGENT",
-        icon: "warning",
-        iconBg: "bg-red-100 text-red-600",
-        tagStyle: "text-red-600 bg-red-50 border-red-100"
+/**
+ * Filters students client-side based on the current user's role and scope.
+ * For destination-based roles, filters by continent/country/city.
+ * For org-based roles, filters by vibhaag/prant/prakhand.
+ * National role sees everything.
+ */
+function filterStudentsForUser(students: Student[], user: User): Student[] {
+    switch (user.role) {
+        case UserRole.NATIONAL:
+            return students;
+
+        case UserRole.DESTINATION_CONTINENT:
+            return students.filter(s =>
+                s.destination.continent === user.destinationScope?.continent
+            );
+
+        case UserRole.DESTINATION_COUNTRY:
+            return students.filter(s =>
+                s.destination.country === user.destinationScope?.country
+            );
+
+        case UserRole.DESTINATION_CITY:
+            return students.filter(s =>
+                s.destination.city === user.destinationScope?.city
+            );
+
+        case UserRole.VIBHAAG:
+            return students.filter(s =>
+                s.org.vibhaagId === user.orgScope?.vibhaagId
+            );
+
+        case UserRole.PRANT:
+            return students.filter(s =>
+                s.org.prantId === user.orgScope?.prantId
+            );
+
+        case UserRole.PRAKHAND:
+            return students.filter(s =>
+                s.org.prakhandId === user.orgScope?.prakhandId
+            );
+
+        default:
+            return [];
     }
-];
+}
+
+/** Filter communications based on user scope */
+function filterCommsForUser(comms: CommunicationItem[], user: User): CommunicationItem[] {
+    return comms.filter(c => {
+        if (c.scope.level === 'global') return true;
+
+        if (c.scope.level === 'country' && user.destinationScope?.country) {
+            return c.scope.targetId === user.destinationScope.country;
+        }
+        if (c.scope.level === 'vibhaag' && user.orgScope?.vibhaagId) {
+            return c.scope.targetId === user.orgScope.vibhaagId;
+        }
+        // National sees everything
+        if (user.role === UserRole.NATIONAL) return true;
+
+        return false;
+    });
+}
 
 export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-    const [students, setStudents] = useState<Student[]>(initialStudents);
-    const [communications, setCommunications] = useState<CommunicationItem[]>(initialCommunications);
+    const { currentUser } = useAuth();
+    const [allStudents, setAllStudents] = useState<Student[]>([]);
+    const [allComms, setAllComms] = useState<CommunicationItem[]>([]);
+    const [loading, setLoading] = useState(true);
 
-    const addStudent = (student: Student) => {
-        setStudents(prev => [student, ...prev]);
-    };
+    // Fetch all data once, filter client-side based on user role
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const [studentsSnap, commsSnap] = await Promise.all([
+                    getDocs(collection(db, 'students')),
+                    getDocs(collection(db, 'communications')),
+                ]);
 
-    const addCommunication = (comm: CommunicationItem) => {
-        setCommunications(prev => [comm, ...prev]);
+                setAllStudents(studentsSnap.docs.map(doc => doc.data() as Student));
+                setAllComms(commsSnap.docs.map(doc => doc.data() as CommunicationItem));
+            } catch (error) {
+                console.error('Error fetching data:', error);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchData();
+    }, []);
+
+    // Derived filtered data based on current user
+    const students = currentUser ? filterStudentsForUser(allStudents, currentUser) : [];
+    const communications = currentUser ? filterCommsForUser(allComms, currentUser) : [];
+
+    const addStudent = async (student: Omit<Student, 'id'>) => {
+        const docRef = await addDoc(collection(db, 'students'), student);
+        const newStudent = { ...student, id: docRef.id } as Student;
+        setAllStudents(prev => [newStudent, ...prev]);
     };
 
     return (
-        <DataContext.Provider value={{ students, communications, addStudent, addCommunication }}>
+        <DataContext.Provider value={{ students, communications, addStudent, loading }}>
             {children}
         </DataContext.Provider>
     );

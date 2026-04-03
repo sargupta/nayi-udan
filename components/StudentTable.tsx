@@ -37,7 +37,7 @@ const StudentTable: React.FC<StudentTableProps> = ({ students, title, searchTerm
                         <tr>
                             <th className="p-3 text-sm font-semibold text-gray-600">Student Name</th>
                             <th className="p-3 text-sm font-semibold text-gray-600">Home City, State</th>
-                            <th className="p-3 text-sm font-semibold text-gray-600">Destination University</th>
+                            <th className="p-3 text-sm font-semibold text-gray-600">University</th>
                             <th className="p-3 text-sm font-semibold text-gray-600">Course Enrolled</th>
                             <th className="p-3 text-sm font-semibold text-gray-600 text-center">Actions</th>
                         </tr>
@@ -45,26 +45,26 @@ const StudentTable: React.FC<StudentTableProps> = ({ students, title, searchTerm
                     <tbody>
                         {students.length > 0 ? (
                             students.map(student => (
-                                <tr key={student.StudentID} className="border-b hover:bg-gray-50">
-                                    <td className="p-3 text-sm text-gray-800">{student.FullName}</td>
-                                    <td className="p-3 text-sm text-gray-600">{student.HomeCity}, {student.HomeState}</td>
-                                    <td className="p-3 text-sm text-gray-600">{student.DestinationUniversity}</td>
-                                    <td className="p-3 text-sm text-gray-600">{student.CourseEnrolled}</td>
+                                <tr key={student.id} className="border-b hover:bg-gray-50">
+                                    <td className="p-3 text-sm text-gray-800">{student.fullName}</td>
+                                    <td className="p-3 text-sm text-gray-600">{student.homeCity}, {student.homeState}</td>
+                                    <td className="p-3 text-sm text-gray-600">{student.destination.university}</td>
+                                    <td className="p-3 text-sm text-gray-600">{student.destination.course}</td>
                                     <td className="p-3 text-sm text-gray-600">
                                         <div className="flex items-center justify-center space-x-2">
                                             <button className="p-1 text-blue-600 hover:text-blue-800" title="Email">
                                                 <span className="material-symbols-outlined text-base">email</span>
                                             </button>
-                                             <button className="p-1 text-green-600 hover:text-green-800" title="Call">
+                                            <button className="p-1 text-green-600 hover:text-green-800" title="Call">
                                                 <span className="material-symbols-outlined text-base">call</span>
                                             </button>
-                                            <Link to={`/student/${student.StudentID}`} className="px-3 py-1 text-sm bg-[#1A73E8] text-white rounded-full hover:bg-[#155ab6]">View</Link>
+                                            <Link to={`/student/${student.id}`} className="px-3 py-1 text-sm bg-[#1A73E8] text-white rounded-full hover:bg-[#155ab6]">View</Link>
                                         </div>
                                     </td>
                                 </tr>
                             ))
                         ) : (
-                             <tr>
+                            <tr>
                                 <td colSpan={5} className="text-center p-8 text-gray-500">
                                     <p className="font-medium">No students found</p>
                                     <p className="text-sm">Try adjusting your search.</p>

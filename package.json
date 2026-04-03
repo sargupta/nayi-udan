@@ -4,11 +4,17 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/fetchSecrets.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/fetchSecrets.mjs",
     "build": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@google-cloud/secret-manager": "^6.1.1",
+    "dotenv": "^17.4.0",
+    "firebase": "^12.11.0",
+    "firebase-admin": "^13.7.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.6.3",
